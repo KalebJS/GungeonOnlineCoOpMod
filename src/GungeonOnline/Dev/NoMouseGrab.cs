@@ -11,7 +11,10 @@ namespace GungeonOnline.Dev
     {
         public static void Install(Harmony h)
         {
-            h.Patch(AccessTools.Method(typeof(GameCursorController), nameof(GameCursorController.ToggleClip)), prefix: new HarmonyMethod(typeof(NoMouseGrab), nameof(Skip)));
+            // "ToggleClip" is a Windows-only cursor API: nameof(GameCursorController.ToggleClip) would not
+            // compile against the macOS build's Assembly-CSharp (the method is absent there). A string
+            // resolves at runtime, where this test-only helper is only installed on Windows anyway.
+            h.Patch(AccessTools.Method(typeof(GameCursorController), "ToggleClip"), prefix: new HarmonyMethod(typeof(NoMouseGrab), nameof(Skip)));
             h.Patch(AccessTools.Method(typeof(GameCursorController), "Start"), postfix: new HarmonyMethod(typeof(NoMouseGrab), nameof(Free)));
             h.Patch(AccessTools.Method(typeof(GameCursorController), nameof(GameCursorController.DrawCursor)), postfix: new HarmonyMethod(typeof(NoMouseGrab), nameof(Free)));
         }

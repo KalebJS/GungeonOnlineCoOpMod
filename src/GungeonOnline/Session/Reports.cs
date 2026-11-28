@@ -50,10 +50,10 @@ namespace GungeonOnline.Session
             catch (Exception e) { Plugin.Log.LogWarning("Reports: could not move old Desktop reports: " + e.Message); }
         }
 
-        /// <summary>Open the reports folder in Explorer.</summary>
+        /// <summary>Open the reports folder in the OS's own file manager.</summary>
         public static void OpenFolder()
         {
-            try { Directory.CreateDirectory(Folder); System.Diagnostics.Process.Start("explorer.exe", "\"" + Folder + "\""); }
+            try { Directory.CreateDirectory(Folder); Platform.RevealInFileManager(Folder); }
             catch (Exception e) { Plugin.Log.LogWarning("Reports: could not open the folder: " + e.Message); }
         }
 

@@ -192,6 +192,14 @@ namespace GungeonOnline.Session
         static string Elevated(List<KeyValuePair<string, string>> staged)
         {
             if (Dev.DevEnv.IsHarness) return "The game folder is protected (test: no permission prompt).";
+            if (!Platform.IsWindows)
+            {
+                // No elevated PowerShell on macOS/Linux. Point the player at the release page instead of
+                // launching anything; the update must never throw on a non-Windows host.
+                Plugin.Log.LogInfo("Update: the game folder needs more rights than this OS lets us ask for; opening the download page");
+                OpenPage();
+                return "The game folder is protected. Pick Open download page and get the update there.";
+            }
             var ps = new System.Text.StringBuilder("$ErrorActionPreference='Stop';");
             foreach (var kv in staged)
                 ps.AppendFormat("$t='{0}';$o=$t+'.old';if(Test-Path -LiteralPath $o){{Remove-Item -LiteralPath $o -Force}};if(Test-Path -LiteralPath $t){{Move-Item -LiteralPath $t $o}};Copy-Item -LiteralPath '{1}' $t;",
@@ -212,9 +220,17 @@ namespace GungeonOnline.Session
         /// <summary>Starts the game again a moment after this copy closes, so the new version loads.</summary>
         public static void Restart()
         {
-            string exe = Path.Combine(BepInEx.Paths.GameRootPath, "EtG.exe");
             Plugin.Log.LogInfo("Update: restarting the game");
             if (Dev.DevEnv.IsHarness) return; // tests never open windows
+            if (!Platform.IsWindows)
+            {
+                // cmd.exe /c start is Windows-only. On macOS/Linux the game cannot relaunch itself the same
+                // way, so open the release page and leave the running game alone instead of launching anything.
+                Plugin.Log.LogInfo("Update: cannot auto-restart on this OS; opening the download page");
+                OpenPage();
+                return;
+            }
+            string exe = Path.Combine(BepInEx.Paths.GameRootPath, "EtG.exe");
             try
             {
                 var psi = new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & start \"\" \"" + exe + "\"")
