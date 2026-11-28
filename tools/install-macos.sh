@@ -71,9 +71,14 @@ fi
 # of that, codesign cannot seal this bundle at all — Unity left .meta files inside the nested .bundle
 # directories, and signing fails with "unsealed contents present in the bundle root". So if the bundle is
 # unsigned we skip signing, and if it is signed we try once and only warn on failure. Never fatal.
-if codesign -dv "$APP" 2>&1 | grep -q "not signed at all"; then
+# Signed or not? Capture the output first: `codesign ... | grep -q` under `set -o pipefail` fails,
+# because grep closes the pipe and codesign dies of SIGPIPE.
+SIG_STATUS="$(codesign -dv "$APP" 2>&1 || true)"
+case "$SIG_STATUS" in
+*"not signed at all"*)
     echo "Game bundle is unsigned: no re-sign needed (doorstop injects without one)." >&2
-else
+    ;;
+*)
     echo "Game bundle is signed: trying an ad-hoc signature with the BepInEx entitlements..." >&2
     ENTITLEMENTS="$(mktemp)"
     trap 'rm -f "$ENTITLEMENTS"' EXIT
@@ -93,7 +98,8 @@ EOF
         echo "Could not re-sign the bundle (macOS refuses to seal this layout)." >&2
         echo "That is usually fine for an unsigned game; if BepInEx does not load, see docs/MACOS.md." >&2
     fi
-fi
+    ;;
+esac
 
 echo
 echo "Installed. In Steam, open Enter the Gungeon -> Properties -> Launch Options and set:"
