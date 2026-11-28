@@ -18,15 +18,15 @@ Enter the Gungeon, alongside the existing Windows (and Proton/Linux) install.
 - `Session/Reports.cs`: *Open reports folder* now uses `Platform.RevealInFileManager` instead of a
   hardcoded `explorer.exe` call.
 - `Session/UpdateCheck.cs`: the Windows `.exe`/PowerShell updater paths are Windows-only. On macOS/Linux
-  they open the release page instead of launching anything, and never throw.
+  they open the release page (`Application.OpenURL`) instead of launching anything, and never throw.
 - `Dev/FreezeProbe.cs`: the dev-only probe now returns early unless `Platform.IsWindows` (its
   `kernel32.dll`/`mono.dll` P/Invokes are Windows-only).
 - `Dev/NoMouseGrab.cs`: the test-harness-only cursor helper referenced the Windows-only
   `GameCursorController.ToggleClip` (absent from the macOS `Assembly-CSharp`); it now resolves the method
-  name at runtime instead of compile time.
+  name at runtime instead of compile time. Behaviour on Windows is unchanged.
 - `tools/build-macos.sh` (new): builds the plugin against the game's Managed DLLs and a BepInEx pack.
-- `tools/install-macos.sh` (new): installs BepInEx and the plugin into the game folder, and ad-hoc
-  re-signs `EtG_OSX.app`.
+- `tools/install-macos.sh` (new): installs BepInEx and the plugin into the game folder and prepares the
+  launcher script.
 
 ## Build
 
@@ -52,38 +52,61 @@ tools/install-macos.sh
 ```
 
 It finds the game under `~/Library/Application Support/Steam/steamapps/common/Enter the Gungeon`
-(override with `ETG_DIR`), copies BepInEx's files into the game folder, drops `GungeonOnline.dll` into
-`BepInEx/plugins/`, `chmod +x`es `run_bepinex.sh`, and ad-hoc re-signs `EtG_OSX.app`. Then set the Steam
-launch option:
+(override with `ETG_DIR`), unpacks BepInEx into the game folder, drops `GungeonOnline.dll` into
+`BepInEx/plugins/`, `chmod +x`es `run_bepinex.sh` and sets `executable_name="EtG_OSX.app"` in it. Then set
+the Steam launch option:
 
 ```
 ./run_bepinex.sh %command%
 ```
 
-Re-signing is needed on **every** install: macOS verifies the signature, and BepInEx's Mono preloader
-needs the JIT and unsigned-executable-memory entitlements to run, plus `disable-library-validation` so its
-unsigned `libdoorstop.dylib` loads. The install script does this with
-`codesign --force --deep --sign -` and the entitlements. It is reversible — delete BepInEx's files and let
-Steam verify the game to drop the ad-hoc signature.
+The game must be started through Steam with that launch option, otherwise BepInEx is never injected.
+
+### Signing
+
+**No re-signing is needed.** The Steam-delivered `EtG_OSX.app` is completely unsigned
+(`codesign -dv` → `code object is not signed at all`), so it has no hardened runtime and no library
+validation, and doorstop's `DYLD_INSERT_LIBRARIES` injection works as-is.
+
+The installer still handles the signed case defensively, but it is deliberately best-effort: `codesign`
+**cannot** seal this bundle anyway. On a copy of the bundle, both `codesign --force --deep --sign -` and a
+plain binary sign fail with `unsealed contents present in the bundle root` — Unity left `.meta` files
+inside the nested `.bundle` directories (`CSteamworks.bundle/Contents/MacOS/CSteamworks.meta`,
+`libsteam_api.dylib.meta`, …). If your bundle is ever signed, the script attempts an ad-hoc signature with
+the JIT / unsigned-executable-memory / disable-library-validation entitlements and only warns if it fails.
+It never aborts the install over signing.
+
+Removing the mod is reversible: delete `BepInEx/`, `libdoorstop.dylib`, `run_bepinex.sh`,
+`.doorstop_version` and `changelog.txt` from the game folder (and clear the Steam launch option).
 
 ## Notes
 
-- **Architecture:** BepInEx is x64 (the 5.4.23.5+ macOS package is universal), so it runs under Rosetta 2
-  beside the x64 game build.
-- **Same build:** the macOS game is the 2019 v2.1.9 build, the same version as the current Windows build,
-  so the game hash matches.
+- **Architecture:** the BepInEx macOS package is universal, but the game itself is x86_64, so the process
+  runs under Rosetta 2 either way.
+- **Same build:** the macOS game is the 2019 v2.1.9 build — depot `311692`, build id `3829397`, the same
+  build as the Windows depot. The assemblies are compiled per platform, so this is build-id parity, not a
+  byte-identical hash.
+- **Version:** the mod version stays **1.2.20**. No netcode or wire format changed, and the join check is a
+  string equality test (`NetSession.cs`), so a 1.2.20 macOS build can join unmodified 1.2.20 Windows
+  builds. Bumping the version would cut the fork off from upstream players.
+- **Updates:** the mod's self-updater is Windows-only (it stages files and relaunches `EtG.exe`). On macOS
+  the update prompt points you at the release page instead; update by pulling the fork and re-running
+  `tools/build-macos.sh` + `tools/install-macos.sh`.
 
 ## Known issues
 
-- macOS needs the ad-hoc re-sign on every install (see above).
 - BepInEx's preloader can crash on macOS 26+ Mono (`DetourHelper.GetIdentifiable()` →
   `NullReferenceException`); [`toebeann/gib`](https://github.com/toebeann/gib) automates the known
-  workarounds.
+  workarounds and is worth trying if BepInEx does not hook.
+- The macOS game cannot relaunch itself from the mod, so "Update now → Restart game" is not available here.
 - Nothing here has been launched or tested in a real session yet.
 
 ## Verification status
 
-- **Verified:** the plugin builds from a clean clone with 0 errors against the game's Managed DLLs and the
-  BepInEx macOS pack; the fork and commits are published.
-- **Unverified:** actually running the game, loading the mod, joining a session, and Steam P2P on macOS
-  have **not** been tested — the game has not been launched.
+- **Verified:** the plugin builds from a clean clone of this fork with 0 errors (6 pre-existing upstream
+  warnings) against the game's Managed DLLs and the BepInEx 5.4.23.5 macOS pack, via
+  `tools/build-macos.sh`.
+- **Verified:** the game bundle is unsigned and `codesign` cannot seal it (`unsealed contents present in
+  the bundle root`), which is why signing is best-effort and unnecessary here.
+- **Unverified:** launching the game, loading the mod, opening a lobby, joining a session, and Steam P2P on
+  macOS. The game has not been launched with the mod installed.

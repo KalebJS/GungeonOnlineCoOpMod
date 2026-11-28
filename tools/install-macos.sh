@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Installs BepInEx 5 and the Gungeon Online plugin into the native macOS Enter the Gungeon build.
 #
-# Run this yourself. It modifies YOUR copy of the game (BepInEx files + an ad-hoc re-sign of EtG_OSX.app)
-# and is fully reversible: delete BepInEx/, libdoorstop.dylib, run_bepinex.sh, .doorstop_version and
-# changelog.txt from the game folder, and let Steam verify the files to restore the original signature.
-# It never launches the game.
+# Run this yourself. It modifies YOUR copy of the game and is fully reversible: delete BepInEx/,
+# libdoorstop.dylib, run_bepinex.sh, .doorstop_version and changelog.txt from the game folder, and clear
+# the Steam launch option. It never launches the game.
 #
 # Usage:
 #   tools/install-macos.sh                                  # use the freshly built Release DLL
@@ -22,6 +21,10 @@ BEPINEX_VERSION="5.4.23.5"
 BEPINEX_ZIP="BepInEx_macos_universal_${BEPINEX_VERSION}.zip"
 CACHE="$HOME/.cache/$BEPINEX_ZIP"
 
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "This installer is for macOS. On Windows use the Setup.exe, on Linux/Steam Deck use Proton." >&2
+    exit 1
+fi
 if [ ! -d "$APP" ]; then
     echo "Game not found: $APP" >&2
     echo "Set ETG_DIR to the Enter the Gungeon install folder." >&2
@@ -41,23 +44,40 @@ if [ ! -f "$CACHE" ]; then
 fi
 
 # BepInEx's files go straight into the game folder (BepInEx/, libdoorstop.dylib, run_bepinex.sh,
-# .doorstop_version, changelog.txt).
+# .doorstop_version, changelog.txt) — next to EtG_OSX.app, not inside it.
 echo "Installing BepInEx into the game folder..." >&2
 unzip -o -q "$CACHE" -d "$ETG_DIR"
+
+if [ ! -f "$ETG_DIR/BepInEx/core/BepInEx.dll" ]; then
+    echo "BepInEx did not unpack correctly: $ETG_DIR/BepInEx/core/BepInEx.dll is missing" >&2
+    exit 1
+fi
 
 # The plugin DLL.
 mkdir -p "$ETG_DIR/BepInEx/plugins/GungeonOnline"
 cp "$DLL" "$ETG_DIR/BepInEx/plugins/GungeonOnline/GungeonOnline.dll"
 
-# The launcher script must be executable.
+# The launcher script must be executable, and must know which .app to start when it is run without
+# arguments. Steam's launch option passes %command%, so this only matters for a manual run.
 chmod +x "$ETG_DIR/run_bepinex.sh"
+if grep -q '^executable_name=""' "$ETG_DIR/run_bepinex.sh"; then
+    sed -i '' 's|^executable_name=""|executable_name="EtG_OSX.app"|' "$ETG_DIR/run_bepinex.sh"
+fi
 
-# Ad-hoc re-sign the app with the entitlements BepInEx's Mono preloader needs (JIT + executable memory)
-# and to allow its unsigned dylib to load. This is the user's own copy; the ad-hoc signature is dropped
-# when Steam verifies or updates the game files.
-ENTITLEMENTS="$(mktemp)"
-trap 'rm -f "$ENTITLEMENTS"' EXIT
-cat > "$ENTITLEMENTS" <<'EOF'
+# Signing is deliberately best-effort and usually a no-op.
+#
+# The Steam-delivered bundle is unsigned ("code object is not signed at all"), so it has no hardened
+# runtime and no library validation: doorstop's DYLD_INSERT_LIBRARIES works without any signature. On top
+# of that, codesign cannot seal this bundle at all — Unity left .meta files inside the nested .bundle
+# directories, and signing fails with "unsealed contents present in the bundle root". So if the bundle is
+# unsigned we skip signing, and if it is signed we try once and only warn on failure. Never fatal.
+if codesign -dv "$APP" 2>&1 | grep -q "not signed at all"; then
+    echo "Game bundle is unsigned: no re-sign needed (doorstop injects without one)." >&2
+else
+    echo "Game bundle is signed: trying an ad-hoc signature with the BepInEx entitlements..." >&2
+    ENTITLEMENTS="$(mktemp)"
+    trap 'rm -f "$ENTITLEMENTS"' EXIT
+    cat > "$ENTITLEMENTS" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -68,10 +88,16 @@ cat > "$ENTITLEMENTS" <<'EOF'
 </dict>
 </plist>
 EOF
-codesign --force --deep --sign - --entitlements "$ENTITLEMENTS" "$APP"
+    if ! codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP" 2>/dev/null &&
+       ! codesign --force --deep --sign - --entitlements "$ENTITLEMENTS" "$APP" 2>/dev/null; then
+        echo "Could not re-sign the bundle (macOS refuses to seal this layout)." >&2
+        echo "That is usually fine for an unsigned game; if BepInEx does not load, see docs/MACOS.md." >&2
+    fi
+fi
 
 echo
 echo "Installed. In Steam, open Enter the Gungeon -> Properties -> Launch Options and set:"
 echo "  ./run_bepinex.sh %command%"
 echo
+echo "Then start the game from Steam and press pause: PLAY ONLINE should be in the pause menu."
 echo "Plugin: $ETG_DIR/BepInEx/plugins/GungeonOnline/GungeonOnline.dll"

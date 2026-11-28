@@ -52,4 +52,10 @@ OUT="$ROOT/src/GungeonOnline/bin/Release/GungeonOnline.dll"
 dotnet build "$ROOT/src/GungeonOnline/GungeonOnline.csproj" -c Release \
     -p:Managed="$MANAGED" -p:BepInExDir="$BEPINEX_DIR/BepInEx/core"
 
+if [ ! -f "$OUT" ]; then
+    echo "Build finished but $OUT is missing." >&2
+    exit 1
+fi
+
 echo "Built: $OUT"
+echo "Install it with tools/install-macos.sh"
