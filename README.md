@@ -102,16 +102,16 @@ If you already use r2modman, download **`GungeonOnline-x.y.z-r2modman.zip`** fro
 
 ### macOS (native build)
 
-The mod runs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, same as Windows). Steam P2P works through the game's own CSteamworks — no Steam-layer changes were needed. BepInEx runs under Rosetta 2 beside the x64 game.
+The mod builds and installs against the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, the same build id as Windows). Steam P2P works through the game's own CSteamworks — no Steam-layer changes were needed. BepInEx is x64, so it runs under Rosetta 2 beside the x64 game.
 
 1. Build the plugin: `tools/build-macos.sh`
-2. Install it: `tools/install-macos.sh` (it copies BepInEx into the game, drops the plugin in, and ad-hoc re-signs your `EtG_OSX.app`).
+2. Install it: `tools/install-macos.sh` (it copies BepInEx into the game, drops the plugin in, and sets the launcher script up).
 3. In Steam, open the game's **Properties → Launch Options** and set `./run_bepinex.sh %command%`.
 4. Start the game.
 
-Joining works as on Windows: invite code, Steam invite, or `ip:port` (for example over Tailscale). Full details, including known issues, are in [docs/MACOS.md](docs/MACOS.md).
+The macOS game bundle ships **unsigned**, so no re-signing is needed; `tools/install-macos.sh` only tries a signature if your bundle is signed, and never fails the install over it. Joining works as on Windows: invite code, Steam invite, or `ip:port` (for example over Tailscale). Full details, including known issues, are in [docs/MACOS.md](docs/MACOS.md).
 
-> **macOS port fork note:** macOS support is a port maintained in a fork of [Hero88go/GungeonOnlineCoOpMod](https://github.com/Hero88go/GungeonOnlineCoOpMod). The original author did not write these changes.
+> **macOS port fork note:** macOS support is a port maintained in a fork of [Hero88go/GungeonOnlineCoOpMod](https://github.com/Hero88go/GungeonOnlineCoOpMod). The original author did not write these changes. The mod version is kept at 1.2.20 so this build can still join unmodified 1.2.20 builds.
 
 ### Check it worked
 

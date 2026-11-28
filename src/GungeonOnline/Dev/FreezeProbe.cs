@@ -18,9 +18,9 @@ namespace GungeonOnline.Dev
         static long frames;
         static string dir;
 
-        public static void Install(Harmony h)
-        {
-            if (!Platform.IsWindows) return; // kernel32/mono P/Invokes are Windows-only (dev-only probe)
+        public static void Install(Harmony h)
+        {
+            if (!GungeonOnline.Platform.IsWindows) return; // kernel32/mono P/Invokes are Windows-only (dev-only probe)
             if (System.Environment.GetEnvironmentVariable("GO_FREEZE_PROBE") != "1") return;
             dir = System.Environment.GetEnvironmentVariable("GO_RUN_DIR") ?? ".";
             mainThreadId = GetCurrentThreadId();

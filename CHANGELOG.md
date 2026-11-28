@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.2.21
+## macOS port (fork, based on 1.2.20)
 
-- macOS port: the mod now builds and installs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, same as Windows). Steam P2P works through the game's own CSteamworks, so the Steam layer needed no changes. Build with `tools/build-macos.sh` and install with `tools/install-macos.sh`; see `docs/MACOS.md`. Nothing has been launched or tested in a real session yet.
-- Version bumped to 1.2.21 to mark the macOS port. The mod requires every player to run the same version, so this build only joins other 1.2.21 builds.
+- macOS port: the mod now builds and installs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, the same build id as Windows). Steam P2P works through the game's own CSteamworks, so the Steam layer needed no changes. Build with `tools/build-macos.sh` and install with `tools/install-macos.sh`; see `docs/MACOS.md`. Nothing has been launched or tested in a real session yet.
+- The mod version stays **1.2.20** on purpose. No netcode or wire-format code changed, and the join check compares the version string for equality, so this build can still join unmodified 1.2.20 builds, including Windows players. If upstream publishes a newer version, rebase and re-check that comparison before bumping.
 
 ## 1.2.20
 
