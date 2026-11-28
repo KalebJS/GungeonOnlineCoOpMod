@@ -9,15 +9,18 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- Point GameDir at any Enter the Gungeon install that has BepInEx 5 in it. -->
-    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..\.game-a</GameDir>
-    <Managed>$(GameDir)\EtG_Data\Managed</Managed>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)../../.game-a</GameDir>
+    <!-- Managed and BepInExDir default from GameDir (Windows). Override either with -p:Managed=... or
+         -p:BepInExDir=... to point at a macOS or Linux install. Forward slashes so MSBuild works on both. -->
+    <Managed Condition="'$(Managed)' == ''">$(GameDir)/EtG_Data/Managed</Managed>
+    <BepInExDir Condition="'$(BepInExDir)' == ''">$(GameDir)/BepInEx/core</BepInExDir>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="BepInEx"><HintPath>$(GameDir)\BepInEx\core\BepInEx.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="0Harmony"><HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(BepInExDir)/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)/0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Assembly-CSharp"><HintPath>$(Managed)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(Managed)\Assembly-CSharp-firstpass.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine"><HintPath>$(Managed)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
