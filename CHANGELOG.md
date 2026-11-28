@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.21
+
+- macOS port: the mod now builds and installs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, same as Windows). Steam P2P works through the game's own CSteamworks, so the Steam layer needed no changes. Build with `tools/build-macos.sh` and install with `tools/install-macos.sh`; see `docs/MACOS.md`. Nothing has been launched or tested in a real session yet.
+- Version bumped to 1.2.21 to mark the macOS port. The mod requires every player to run the same version, so this build only joins other 1.2.21 builds.
+
 ## 1.2.20
 
 - Better hit feedback for friends: when your shot hits an enemy, it now flashes white on your screen right away. Before, a friend only saw the flash after the host's game confirmed the hit (a moment later), and sometimes not at all. The host still decides the damage. Thanks to LenoPlanet for the suggestion.

@@ -100,6 +100,19 @@ To remove the mod later, run the same file and press **Uninstall**.
 
 If you already use r2modman, download **`GungeonOnline-x.y.z-r2modman.zip`** from the [latest release](../../releases/latest), then in r2modman pick Settings, Import local mod, and choose that zip. It uses the mod manager's BepInEx pack. This is also the way to play on Linux and Steam Deck.
 
+### macOS (native build)
+
+The mod runs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, same as Windows). Steam P2P works through the game's own CSteamworks — no Steam-layer changes were needed. BepInEx runs under Rosetta 2 beside the x64 game.
+
+1. Build the plugin: `tools/build-macos.sh`
+2. Install it: `tools/install-macos.sh` (it copies BepInEx into the game, drops the plugin in, and ad-hoc re-signs your `EtG_OSX.app`).
+3. In Steam, open the game's **Properties → Launch Options** and set `./run_bepinex.sh %command%`.
+4. Start the game.
+
+Joining works as on Windows: invite code, Steam invite, or `ip:port` (for example over Tailscale). Full details, including known issues, are in [docs/MACOS.md](docs/MACOS.md).
+
+> **macOS port fork note:** macOS support is a port maintained in a fork of [Hero88go/GungeonOnlineCoOpMod](https://github.com/Hero88go/GungeonOnlineCoOpMod). The original author did not write these changes.
+
 ### Check it worked
 
 Start the game and press pause: you should see **PLAY ONLINE** in the pause menu. If it's not there, see [Troubleshooting](#troubleshooting).
@@ -244,6 +257,8 @@ dotnet run --project tests/NetTests -c Release
 ## Credits
 
 Made by **Hero88go**. Built on [BepInEx](https://github.com/BepInEx/BepInEx) and [HarmonyX](https://github.com/BepInEx/HarmonyX) ([third-party notices](THIRD-PARTY-NOTICES.md)).
+
+macOS support is a port in a fork of this repository; Hero88go did not write the macOS changes.
 
 Enter the Gungeon is made by Dodge Roll and published by Devolver Digital. Enter The Gungeon Online Co-Op Mod is an unofficial fan project and is not affiliated with or endorsed by them. Buy the game, it's great.
 
