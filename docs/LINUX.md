@@ -10,11 +10,30 @@ Windows:
 
 | BepInEx pack | Result |
 |---|---|
-| `BepInEx_linux_x64_5.4.23.5` (Doorstop 4) | `Could not load symbol mono_jit_init_version: …/libmono.so: undefined symbol: mono_debug_enabled`, then SIGABRT |
-| `BepInEx_unix_5.4.22.0` (Doorstop 3) | Doorstop injects (`Got image`, `Managed dir` logged), then the Mono runtime aborts with SIGABRT in `libmono.so` before `BepInEx.Preloader` starts — no `LogOutput.log` is produced |
+| `BepInEx_linux_x64_5.4.23.5` (Doorstop 4) | `Could not load symbol mono_jit_init_version: …/libmono.so: undefined symbol: mono_debug_enabled`, then SIGABRT before the preloader |
+| `BepInEx_unix_5.4.22.0` (Doorstop 3) | Doorstop injects (`Got image`, `Managed dir` logged), then the Mono runtime hits an unhandled NULL exception (SIGABRT) before `BepInEx.Preloader` starts — no `LogOutput.log` is produced |
+| `BepInEx-Unity.Mono-linux-x64-6.0.0-pre.2` | The game keeps running (no crash), but Doorstop's hooking layer fails repeatedly — `Failed to hook dlsym … no such function: dlsym`, `Failed to hook dup2` — so BepInEx never loads |
 
-The Linux build ships a 2019-era Unity 2017.4.27f1 Mono that neither doorstop generation can hook. This is
-why the upstream README documents Linux via Proton and only ships the Windows BepInEx pack.
+The Linux build ships a stripped 2019-era Unity 2017.4.27f1 `libmono.so`. It does not export what the
+doorstops look for (`mono_debug_enabled` is absent; the symbol is reported as undefined on load), and
+doorstop's symbol interposition cannot resolve `dlsym`/`dup2` against it. The macOS build works because
+Unity's macOS Mono is a bundle that dyld interposing can hook — the Linux one is not.
+
+This is why the upstream README documents Linux via Proton and only ships the Windows BepInEx pack.
+
+### Could it be fixed natively?
+
+Yes in principle, but it is loader surgery rather than mod work, and none of it is small:
+
+1. **Patch/build Doorstop** so its hooking works against this Mono. That means C-level work on a stripped
+   `libmono.so` with no symbols, then maintaining a fork of the loader. Days, uncertain.
+2. **Skip native hooking entirely** and inject through the managed side, the way the old Mod the Gungeon
+   did: patch `Assembly-CSharp.dll` (Mono.Cecil) so an early static constructor starts
+   `BepInEx.Preloader`. Feasible in a day or two, but BepInEx 5 expects to run before the game's
+   assemblies load, Steam "verify integrity" reverts the patch, and any failure mode is silent.
+3. **Run the Windows build under Proton.** Minutes, and the path upstream supports.
+
+Until (1) or (2) is actually done, (3) is the answer for a Linux player who wants to join a macOS host.
 
 `tools/build-linux.sh` and `tools/install-linux.sh` exist for the native build and are **experimental and
 currently blocked** by the above. They are kept so the setup can be retried if a future doorstop release
