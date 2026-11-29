@@ -56,8 +56,35 @@ Under Proton the mod reports its game hash as `win:…`, so the platform-aware j
 exactly like a Windows player and a macOS host accepts it. Everyone still needs mod version 1.2.20 and game
 build 2.1.9, which Proton gives them.
 
-Not tested yet: a real macOS ↔ Proton session. The replication layer is platform-neutral and the two builds
-share the same game version, but a mixed session is where a desync would show up first.
+## Verified: a real macOS ↔ Linux session
+
+macOS 27 / M1 hosting, kashyyk on Pop!_OS 24.04 running the Windows build under Proton Experimental,
+joined over Tailscale `ip:port`:
+
+| | macOS host | Proton guest |
+|---|---|---|
+| Session | `net=host slot=0 peers=1` | `net=client slot=1 peers=1` |
+| Link | `rtt=29.7 loss=0.0` | `rtt=25.1 loss=0.0` |
+| Floor fingerprint | `seed=786512436 rooms=22 layout=8BC33ABA enemies=51:2FBB1397` | identical |
+| World sync | `players=2` | `replicas=38 spawnsApplied=39 snaps=131 enemies=38` |
+| Integrity checks | `checks=16 mismatches=0 clean=16` | `checks=16 mismatches=0 clean=16` |
+
+Both players stood on the same generated floor, enemy replication ran, and 16 rounds of checksum checks
+came back clean — no desync. Still unverified: three or four players, multi-hour sessions, and joining
+through a Steam invite rather than an `ip:port` (the Steam lobby path initialised — "Steam available:
+invites enabled" on both sides — but the test joined by address).
+
+## Setup used on the Linux side
+
+1. Steam → Enter the Gungeon → Properties → Compatibility → force Proton (`proton_experimental`).
+   Steam then swaps the Linux depot (`311693`) for the Windows ones (`311691` + `311694`).
+2. Install `BepInEx_win_x64_5.4.23.5.zip` into the game folder (same place as Windows).
+3. Drop the same `GungeonOnline.dll` into `BepInEx/plugins/GungeonOnline/`.
+4. Launch option: `WINEDLLOVERRIDES="winhttp=n,b" %command%`.
+
+Native Linux saves (`~/.config/unity3d/Dodge Roll/Enter the Gungeon/`) are not used by the Proton build —
+it keeps its own under `steamapps/compatdata/311690/pfx`. To go back to native Linux, clear the compat
+tool mapping for 311690 in `config.vdf` and delete the BepInEx files from the game folder.
 
 ## Reverting the native attempt
 
