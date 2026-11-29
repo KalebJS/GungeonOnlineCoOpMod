@@ -16,6 +16,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ETG_DIR="${ETG_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/Enter the Gungeon}"
 APP="$ETG_DIR/EtG_OSX.app"
 DLL="${1:-$ROOT/src/GungeonOnline/bin/Release/GungeonOnline.dll}"
+# A release zip keeps the DLL next to the tools folder instead of under src/.
+[ -f "$DLL" ] || DLL="$ROOT/GungeonOnline.dll"
 
 BEPINEX_VERSION="5.4.23.5"
 BEPINEX_ZIP="BepInEx_macos_universal_${BEPINEX_VERSION}.zip"
