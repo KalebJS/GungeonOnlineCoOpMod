@@ -89,17 +89,27 @@ Removing the mod is reversible: delete `BepInEx/`, `libdoorstop.dylib`, `run_bep
 - **Version:** the mod version stays **1.2.20**. No netcode or wire format changed, and the join check is a
   string equality test (`NetSession.cs`), so a 1.2.20 macOS build can join unmodified 1.2.20 Windows
   builds. Bumping the version would cut the fork off from upstream players.
+- **Cross-platform sessions:** the join handshake also compares a hash of the game's `Assembly-CSharp.dll`,
+  and each platform ships its own build of that assembly — so hashes are only comparable within one
+  platform. The fork tags its hash with the platform (`mac:…`, `linux:…`, bare = Windows) and only treats
+  a hash difference as a mismatch when the tags match. A macOS host therefore accepts a Windows (or
+  Proton/Linux) player running the same mod version, instead of failing with "your game version is
+  different". Cross-platform play is **untested**; the replication layer is platform-neutral, but this is
+  the first thing to watch if a mixed session desyncs.
 - **Updates:** the mod's self-updater is Windows-only (it stages files and relaunches `EtG.exe`). On macOS
   the update prompt points you at the release page instead; update by pulling the fork and re-running
   `tools/build-macos.sh` + `tools/install-macos.sh`.
 
 ## Known issues
 
+- One Harmony patch target does not exist in the macOS build:
+  `BulletPastRoomController+BulletRoomCategory` has no `MoveNext` to patch, so that one coroutine in the
+  Past-mode room-category state machine is not instrumented (HarmonyX logs a warning; the other 129 Past
+  script methods and 124 pickup types patch fine). Expect possible Past-mode sync gaps, nothing else.
 - BepInEx's preloader can crash on macOS 26+ Mono (`DetourHelper.GetIdentifiable()` →
   `NullReferenceException`); [`toebeann/gib`](https://github.com/toebeann/gib) automates the known
   workarounds and is worth trying if BepInEx does not hook.
 - The macOS game cannot relaunch itself from the mod, so "Update now → Restart game" is not available here.
-- Nothing here has been launched or tested in a real session yet.
 
 ## Verification status
 
@@ -108,5 +118,9 @@ Removing the mod is reversible: delete `BepInEx/`, `libdoorstop.dylib`, `run_bep
   `tools/build-macos.sh`.
 - **Verified:** the game bundle is unsigned and `codesign` cannot seal it (`unsealed contents present in
   the bundle root`), which is why signing is best-effort and unnecessary here.
-- **Unverified:** launching the game, loading the mod, opening a lobby, joining a session, and Steam P2P on
-  macOS. The game has not been launched with the mod installed.
+- **Verified on macOS 27 / M1:** BepInEx 5.4.23.5 loads, the preloader and chainloader complete, the plugin
+  loads as `Enter The Gungeon Online Co-Op Mod 1.2.20`, patches apply (129 Past script methods, 124 pickup
+  types), the log shows `Pause menu: Play Online added`, `Steam available: invites enabled`, and the Breach
+  floor generates — i.e. the mod runs in the native macOS build.
+- **Unverified:** two machines actually joining each other, Steam P2P packet flow, and cross-platform
+  (macOS ↔ Windows/Proton) sessions. No session has been opened yet.

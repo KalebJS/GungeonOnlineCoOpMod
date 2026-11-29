@@ -88,14 +88,37 @@ namespace GungeonOnline.Session
                 if (gameHash != null) return gameHash;
                 try
                 {
-                    var path = Path.Combine(Path.Combine(Application.dataPath, "Managed"), "Assembly-CSharp.dll");
-                    using (var md5 = MD5.Create())
-                    using (var f = File.OpenRead(path))
-                        gameHash = BitConverter.ToString(md5.ComputeHash(f)).Replace("-", "");
+                    gameHash = HashTag + ":" + HashOfAssemblyCSharp();
                 }
-                catch (Exception e) { gameHash = "unknown"; Plugin.Log.LogWarning("Game hash: " + e.Message); }
+                catch (Exception e) { gameHash = HashTag + ":unknown"; Plugin.Log.LogWarning("Game hash: " + e.Message); }
                 return gameHash;
             }
+        }
+
+        /// <summary>
+        /// Which build a game hash belongs to. Builds for different platforms ship different game assemblies,
+        /// so their hashes are not comparable: the join check only compares hashes from the same platform.
+        /// A bare hash (no colon) comes from a Windows build, which is what upstream releases send.
+        /// </summary>
+        public static string HashTag
+        {
+            get { return Platform.IsMacOS ? "mac" : Platform.IsLinux ? "linux" : "win"; }
+        }
+
+        /// <summary>The MD5 of Assembly-CSharp.dll, wherever this platform keeps its Managed folder:
+        /// EtG_Data/Managed on Windows and Linux, Contents/Resources/Data/Managed inside the macOS .app.</summary>
+        static string HashOfAssemblyCSharp()
+        {
+            string[] layouts = { "Managed", "Resources/Data/Managed", "../Resources/Data/Managed" };
+            foreach (var layout in layouts)
+            {
+                var path = Path.Combine(Path.Combine(Application.dataPath, layout), "Assembly-CSharp.dll");
+                if (!File.Exists(path)) continue;
+                using (var md5 = MD5.Create())
+                using (var f = File.OpenRead(path))
+                    return BitConverter.ToString(md5.ComputeHash(f)).Replace("-", "");
+            }
+            throw new FileNotFoundException("Assembly-CSharp.dll not found under " + Application.dataPath);
         }
 
         public static double Now => Net.Clock.Now;

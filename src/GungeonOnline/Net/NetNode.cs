@@ -194,7 +194,7 @@ namespace GungeonOnline.Net
             string reason = null;
             if (proto != Handshake.ProtocolVersion) reason = $"Your friend has a different version of the mod. Both of you need the same version.";
             else if (mod != Local.ModVersion) reason = $"Different mod versions (host {Local.ModVersion}, you {mod}). Both of you need the same version.";
-            else if (hash != Local.GameHash) reason = "Your game version is different from the host's. Update the game on both PCs.";
+            else if (GameMismatch(hash, Local.GameHash)) reason = "Your game version is different from the host's. Update the game on both PCs.";
             int slot = -1;
             if (reason == null)
             {
@@ -282,5 +282,26 @@ namespace GungeonOnline.Net
             foreach (var c in Connections.ToArray()) Drop(c, "session closed");
             Socket.Dispose();
         }
+
+        /// <summary>
+        /// True only when two game hashes come from the same platform build and disagree. Hashes from
+        /// different platform builds (Windows, macOS, Linux) are not comparable, and a hash that could not
+        /// be read at all is not evidence of a mismatch, so neither counts as one.
+        /// </summary>
+        static bool GameMismatch(string theirs, string mine)
+        {
+            if (string.IsNullOrEmpty(theirs) || string.IsNullOrEmpty(mine)) return false;
+            if (HashTagOf(theirs) != HashTagOf(mine)) return false;
+            if (theirs.EndsWith(":unknown") || mine.EndsWith(":unknown")) return false;
+            return theirs != mine;
+        }
+
+        /// <summary>A bare hash has no tag: it comes from a Windows build, like upstream releases.</summary>
+        static string HashTagOf(string hash)
+        {
+            int colon = hash.IndexOf(':');
+            return colon > 0 ? hash.Substring(0, colon) : "win";
+        }
     }
+
 }

@@ -2,8 +2,9 @@
 
 ## macOS port (fork, based on 1.2.20)
 
-- macOS port: the mod now builds and installs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, the same build id as Windows). Steam P2P works through the game's own CSteamworks, so the Steam layer needed no changes. Build with `tools/build-macos.sh` and install with `tools/install-macos.sh`; see `docs/MACOS.md`. Nothing has been launched or tested in a real session yet.
+- macOS port: the mod now builds and installs on the native macOS build of Enter the Gungeon (the 2019 v2.1.9 build, the same build id as Windows). Steam P2P works through the game's own CSteamworks, so the Steam layer needed no changes. Build with `tools/build-macos.sh` and install with `tools/install-macos.sh`; see `docs/MACOS.md`. A single-machine smoke test passed (BepInEx loads, patches apply, `Play Online` appears); no two-machine session has been tried yet.
 - The mod version stays **1.2.20** on purpose. No netcode or wire-format code changed, and the join check compares the version string for equality, so this build can still join unmodified 1.2.20 builds, including Windows players. If upstream publishes a newer version, rebase and re-check that comparison before bumping.
+- Cross-platform joins: the game hash is now tagged with the platform (`mac:`, `linux:`, bare = Windows) and a hash difference only counts as a mismatch when the tags match, so a macOS host no longer refuses a Windows/Proton player over a per-platform assembly hash. macOS 27 / M1 smoke test: BepInEx 5.4.23.5 loads, the plugin patches (129 Past methods, 124 pickup types), `Pause menu: Play Online added`, `Steam available: invites enabled`.
 
 ## 1.2.20
 
