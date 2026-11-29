@@ -109,7 +109,7 @@ The mod builds and installs against the native macOS build of Enter the Gungeon 
 3. In Steam, open the game's **Properties → Launch Options** and set `./run_bepinex.sh %command%`.
 4. Start the game.
 
-The macOS game bundle ships **unsigned**, so no re-signing is needed; `tools/install-macos.sh` only tries a signature if your bundle is signed, and never fails the install over it. Joining works as on Windows: invite code, Steam invite, or `ip:port` (for example over Tailscale). Full details, including known issues, are in [docs/MACOS.md](docs/MACOS.md). Linux players can join, but the native Linux build cannot load BepInEx — they need the Windows build under Proton: see [docs/LINUX.md](docs/LINUX.md).
+The macOS game bundle ships **unsigned**, so no re-signing is needed; `tools/install-macos.sh` only tries a signature if your bundle is signed, and never fails the install over it. Joining works as on Windows: invite code, Steam invite, or `ip:port` (for example over Tailscale). Full details, including known issues, are in [docs/MACOS.md](docs/MACOS.md); the step-by-step setup and play guide is [docs/PLAY-MACOS.md](docs/PLAY-MACOS.md). Linux players can join, but the native Linux build cannot load BepInEx — they need the Windows build under Proton: see [docs/LINUX.md](docs/LINUX.md).
 
 > **macOS port fork note:** macOS support is a port maintained in a fork of [Hero88go/GungeonOnlineCoOpMod](https://github.com/Hero88go/GungeonOnlineCoOpMod). The original author did not write these changes. The mod version is kept at 1.2.20 so this build can still join unmodified 1.2.20 builds.
 
